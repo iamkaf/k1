@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  native:
+    name: Native quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install pinned Rust toolchain
+        run: >-
+          rustup toolchain install 1.97.1
+          --profile minimal
+          --component rustfmt
+          --component clippy
+
+      - name: Restore Cargo cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-native-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-native-${{ runner.os }}-
+
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo check --workspace --all-targets
+
+  web:
+    name: Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install pinned Rust toolchain
+        run: >-
+          rustup toolchain install 1.97.1
+          --profile minimal
+          --target wasm32-unknown-unknown
+
+      - name: Restore Cargo cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-web-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-web-${{ runner.os }}-
+
+      - run: cargo check -p sandbox --target wasm32-unknown-unknown --locked
+
+      - name: Install Trunk 0.21.14
+        run: cargo install trunk --locked --version 0.21.14
+
+      - run: trunk --config apps/sandbox/Trunk.toml build --release
+
+      - name: Verify web bundle
+        run: |
+          test -f dist/web/index.html
+          find dist/web -maxdepth 1 -type f -name '*.wasm' -print -quit | grep .
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: k1-web
+          path: dist/web

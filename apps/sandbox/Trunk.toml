@@ -1,0 +1,15 @@
+trunk-version = "=0.21.14"
+
+[build]
+target = "index.html"
+dist = "../../dist/web"
+public_url = "/"
+filehash = true
+inject_scripts = true
+locked = true
+minify = "on_release"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8080
+open = false

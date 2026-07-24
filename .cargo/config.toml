@@ -1,0 +1,5 @@
+[alias]
+check-native = "check --workspace --all-targets"
+check-web = "check -p sandbox --target wasm32-unknown-unknown"
+lint = "clippy --workspace --all-targets --all-features -- -D warnings"
+test-all = "test --workspace"
