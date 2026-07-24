@@ -1,4 +1,4 @@
-//! Window, lifecycle, and GPU bootstrap for the retro engine.
+//! Window, lifecycle, and GPU bootstrap for K1.
 
 mod app;
 mod error;
