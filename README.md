@@ -58,5 +58,4 @@ not render sprites and intentionally does not yet expose a general game API.
 
 The next milestones, none of which are implemented yet, are: a first WGSL triangle pipeline, a
 textured quad, fixed-resolution integer-scaled presentation, sprite batching, input mapping, asset
-loading, and finally one complete tiny game. The full rationale is in
-[`codex-rust-wasm-retro-engine-bootstrap-plan.md`](codex-rust-wasm-retro-engine-bootstrap-plan.md).
+loading, and finally one complete tiny game.
