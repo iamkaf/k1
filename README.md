@@ -1,61 +1,79 @@
 # K1
 
-K1 is a learning-first, low-level Rust foundation for 2D retro games. It targets
-native desktop and modern browsers from the same runtime architecture, using winit for lifecycle
-events and wgpu for WebGPU with a WebGL2-compatible fallback.
+[![CI](https://github.com/iamkaf/k1/actions/workflows/ci.yml/badge.svg)](https://github.com/iamkaf/k1/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Rust 1.97.1](https://img.shields.io/badge/rust-1.97.1-orange.svg)
+![Targets: native + Wasm](https://img.shields.io/badge/targets-native%20%2B%20Wasm-654ff0.svg)
 
-## Prerequisites
+K1 is a small, learning-first Rust engine for making 2D retro games. The goal is to understand
+the machinery instead of hiding it: one codebase, a native window, a browser canvas, and direct
+access to the useful parts of `winit` and `wgpu`.
 
-- [Rustup](https://rustup.rs/). `rust-toolchain.toml` automatically selects Rust 1.97.1 and
-  installs rustfmt, Clippy, and `wasm32-unknown-unknown`.
-- Trunk 0.21.14 for browser development: `cargo install trunk --locked --version 0.21.14`.
-- Native window-system and graphics development libraries. Linux needs a working Vulkan or
-  OpenGL driver and the development libraries for its X11 or Wayland backend; Windows needs the
-  MSVC build tools; macOS needs the Xcode Command Line Tools.
+It is very early. Right now K1 opens a window or canvas, initializes the GPU, and clears the
+screen to a suitably retro dark blue. There are no sprites, sounds, or game-facing API yet.
 
-## Commands
+## Give it a spin
+
+You will need [Rustup](https://rustup.rs/) and a working graphics driver. The included
+`rust-toolchain.toml` selects the right Rust version and installs the native and Wasm tooling.
+
+Run the native sandbox:
 
 ```bash
-# Native
 cargo run -p sandbox
+```
 
-# Browser development (then open http://127.0.0.1:8080)
+For the browser build, install the pinned version of [Trunk](https://trunkrs.dev/) once:
+
+```bash
+cargo install trunk --locked --version 0.21.14
 trunk --config apps/sandbox/Trunk.toml serve
+```
 
-# Browser release bundle
+Then visit <http://127.0.0.1:8080>. K1 prefers WebGPU and falls back to WebGL2 when the browser or
+graphics stack needs it.
+
+Linux may also need the development packages for its X11 or Wayland backend. On Windows, install
+the MSVC build tools; on macOS, install the Xcode Command Line Tools.
+
+## Handy commands
+
+```bash
+# Build an optimized browser bundle in dist/web
 trunk --config apps/sandbox/Trunk.toml build --release
 
-# Quality checks
+# Format, lint, and test
 cargo fmt --all --check
 cargo lint
 cargo test-all
+
+# Check both supported targets
+cargo check-native
 cargo check-web
 ```
 
-## Architecture
+The short Cargo commands are aliases defined in `.cargo/config.toml`.
 
-- `engine-core` contains platform-independent engine logic. It currently owns the tested,
+## What's where?
+
+- `crates/engine-core` is platform-independent engine logic. It currently contains the tested,
   bounded fixed-step clock.
-- `engine-runtime` owns winit lifecycle handling, native/browser integration, asynchronous GPU
-  setup, surface configuration, resizing, clear rendering, and runtime diagnostics.
-- `sandbox` selects target-appropriate logging and launches the runtime. Its HTML owns the web
-  canvas, while Trunk supplies generated Wasm loading glue.
+- `crates/engine-runtime` handles the app lifecycle, GPU setup, surfaces, resizing, clearing, and
+  the small amount of native/browser glue.
+- `apps/sandbox` is the executable playground. It sets up logging and launches the runtime; its
+  HTML file provides the browser canvas.
 
-The current project opens a GPU surface and continuously clears it to a dark blue color. It does
-not render sprites and intentionally does not yet expose a general game API.
+Browser-only code stays close to the platform boundary behind `cfg(target_arch = "wasm32")`, so
+the core does not need to care whether it is running on a desktop or in a tab.
 
-## Troubleshooting
+## If the blue screen refuses to appear
 
-- Open browser developer tools to inspect Wasm panics and adapter errors.
-- Confirm `#game-canvas` exists and has a non-zero rendered size.
-- Try a current WebGPU-capable browser. The wgpu build also enables its WebGL2 fallback.
-- On Linux, verify the Vulkan/OpenGL driver and window-system development libraries.
-- Never use `pollster` on the Wasm target; browser initialization must remain non-blocking.
-- Inspect the effective web configuration with
-  `trunk --config apps/sandbox/Trunk.toml config show`.
+- In a browser, open developer tools and look for a Wasm panic or GPU adapter error.
+- Check that `#game-canvas` exists and has a non-zero size.
+- Try a current browser with WebGPU or WebGL2 enabled.
+- On Linux, check that Vulkan or OpenGL works and that the required window-system libraries are
+  installed.
+- Run `trunk --config apps/sandbox/Trunk.toml config show` to inspect the effective web
+  configuration.
 
-## Deferred roadmap
-
-The next milestones, none of which are implemented yet, are: a first WGSL triangle pipeline, a
-textured quad, fixed-resolution integer-scaled presentation, sprite batching, input mapping, asset
-loading, and finally one complete tiny game.
+K1 is available under the [MIT License](LICENSE).
